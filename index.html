@@ -1567,7 +1567,7 @@ function exportSheet(){
   $('#exp').value=txt;sheetIn=null;
   sheetH=async a=>{if(a==='close')return closeSheet();if(a==='zip')return photoZip();if(a==='cp'){const t=$('#exp');let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(_){}if(!ok){t.focus();t.select();try{ok=document.execCommand('copy')}catch(_){}}toast(ok?'복사했어요':'길게 눌러 전체 선택 후 복사해 주세요')}};
 }
-const DEMO_KEY='fr_demo_edit';
+const DEMO_KEY='fr_demo_edit',DEMO_VER='2026-12-07'; // 샘플 데이터를 코드에 새로 반영하면 DEMO_VER를 바꿔서, 예전에 이 기기에 저장된 편집본이 새 샘플을 가리지 않게 해요
 function startDemo(){
   const edit=/[?&#]edit\b/.test(location.search+location.hash);
   S.demo=true;S.isAdmin=true;S.canWrite=true;S.team='샘플 FC';
@@ -1576,8 +1576,8 @@ function startDemo(){
   $('#demoBar').hidden=false;document.body.classList.add('isdemo');
   const db=demoDB();
   if(edit){ // 편집 모드: 주소에 ?demo&edit — 고친 내용이 이 기기에 저장돼요(방문자는 해당 없음)
-    try{const sv=JSON.parse(lsGet(DEMO_KEY)||'null');if(sv&&sv.players)db.load(sv)}catch(_){}
-    let tm=null;db.onChange(()=>{clearTimeout(tm);tm=setTimeout(()=>lsSet(DEMO_KEY,JSON.stringify(db.dump())),300)});
+    try{const sv=JSON.parse(lsGet(DEMO_KEY)||'null');if(sv&&sv.v===DEMO_VER&&sv.d&&sv.d.players)db.load(sv.d)}catch(_){}
+    let tm=null;db.onChange(()=>{clearTimeout(tm);tm=setTimeout(()=>lsSet(DEMO_KEY,JSON.stringify({v:DEMO_VER,d:db.dump()})),300)});
     $('#demoMsg').textContent='샘플 편집 중 · 이 기기에 저장돼요';$('#demoReset').hidden=false;
   }
   attach(db);route();
