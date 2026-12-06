@@ -710,7 +710,7 @@ function playersView(){
   const sorted=act.sort(cmp);arc.sort(cmp);
   const mode=S.abil?vmode:'simple';
   return `<div class="sec" style="gap:8px"><h2 style="white-space:nowrap">선수 <span class="muted" style="font-weight:500;font-size:14px">${S.players.length-arc.length}명</span></h2>
-   <div style="display:flex;gap:6px;align-items:center">${S.abil?`<button class="btn sm ghost" data-act="vmode" aria-label="보기 방식 바꾸기">${({simple:'간단',num:'능력치',tbl:'표',hex:'육각형'})[mode]}</button>`:''}${mode==='tbl'?'':`<button class="btn sm ghost" data-act="cols" aria-label="열 수 바꾸기">${cols}열</button>`}${S.isAdmin?'<button class="btn sm" data-act="addPlayer">+ 등록</button>':''}</div></div>
+   <div style="display:flex;gap:6px;align-items:center">${S.abil?`<button class="btn sm ghost" data-act="cols" aria-label="열 수 바꾸기" style="width:46px;padding:0;flex:none${mode==='tbl'?';visibility:hidden':''}">${cols}열</button><button class="btn sm ghost" data-act="vmode" aria-label="보기 방식 바꾸기" style="width:68px;padding:0;flex:none">${({simple:'간단',num:'능력치',tbl:'표',hex:'육각형'})[mode]}</button>`:`<button class="btn sm ghost" data-act="cols" aria-label="열 수 바꾸기" style="width:46px;padding:0;flex:none">${cols}열</button>`}${S.isAdmin?'<button class="btn sm" data-act="addPlayer">+ 등록</button>':''}</div></div>
   <div class="sortbar">${SORTS.map(([k,l])=>`<button data-act="sort" data-id="${k}" class="${k===sortK?'on':''}">${l}${k===sortK?(dir>0?' ▲':' ▼'):''}</button>`).join('')}</div>
   ${sorted.length?(mode==='tbl'?abilTable(sorted):`<div class="pgrid c${cols}">${sorted.map(p=>`<button data-act="player" data-id="${p.id}" style="display:block;width:100%;min-width:0;text-align:left">${mode==='simple'?scard(p):pcard(p,mode)}</button>`).join('')}</div>`)
   :`<div class="card empty"><div class="ic">${ico('user','#16a34a')}</div><h3>등록된 선수가 없어요</h3><p>${S.isAdmin?'첫 선수를 등록해 보세요.':'관리자가 선수를 등록하면 여기에 나타나요.'}</p>${S.isAdmin?'<button class="btn" data-act="addPlayer">선수 등록</button>':''}</div>`}
@@ -1244,7 +1244,7 @@ const acts={
   pt:(el)=>{const k=el.dataset.id,v=Math.max(0,Math.min(9,S.pts[k]+ +el.dataset.d));if(v===S.pts[k])return;guard(()=>saveCfg({pts:{...S.pts,[k]:v}}))},
   toggleArc:()=>{arcOpen=!arcOpen;render()},
   cols:()=>{cols=cols===3?4:3;pref.set('cols',cols);render()},
-  vmode:()=>{vmode=({simple:'num',num:'tbl',tbl:'hex',hex:'simple'})[vmode]||'hex';pref.set('view',vmode);render()},
+  vmode:()=>{vmode=({simple:'hex',hex:'num',num:'tbl',tbl:'simple'})[vmode]||'hex';pref.set('view',vmode);render()},
   done:()=>{if(nav.editId){if(!animBusy)collapseEditor();return}toast('모든 기록이 저장되어 있어요');acts.back()},
   toggleToday:(el)=>{const b=el.nextElementSibling,o=!b.classList.contains('open');todayOpen=o;b.classList.toggle('open',o);el.setAttribute('aria-expanded',o);el.querySelector('.chev').style.transform=`rotate(${o?180:0}deg)`},
   toggleAbil:()=>guard(()=>saveCfg({abilities:!S.abil})),
