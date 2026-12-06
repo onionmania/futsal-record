@@ -313,7 +313,8 @@ input[type=range]{width:100%;accent-color:var(--g);height:28px}
 .rk .bar i{display:block;height:100%;background:var(--g);border-radius:9px}
 .rk .v{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
 .rk .v small{font-size:12px;font-weight:500;color:var(--mute);margin-left:2px}
-.seg.sm button{height:26px;padding:0 5px;font-size:12px;white-space:nowrap}.set .ib{width:36px;min-width:36px;flex:none;height:34px;padding:0;overflow:hidden}.set{gap:8px}.seg.sm{padding:2px;border-radius:10px;min-width:0}.ib{min-width:36px;height:36px;padding:0 6px;border-radius:10px;background:#f1f5f9;font-size:16px;font-weight:700;color:#475569;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;font-size:13px}.ib.off{color:#94a3b8}.ib[data-act=delBuiltin],.ib[data-act=delField]{color:#64748b}.ib[data-armed]{color:#dc2626;background:#fee2e2;font-size:11px;letter-spacing:-.6px;white-space:nowrap}.ib[disabled]{opacity:.5}.sth{cursor:pointer;user-select:none;white-space:nowrap}.sth.on{color:var(--g)}.tbl{overflow-x:auto;margin:0 -16px;padding:0 16px}
+.seg.sm button{height:26px;padding:0 5px;font-size:12px;white-space:nowrap}.set .ib{width:36px;min-width:36px;flex:none;height:34px;padding:0;overflow:hidden}.set{gap:8px}.seg.sm{padding:2px;border-radius:10px;min-width:0}.ib{min-width:36px;height:36px;padding:0 6px;border-radius:10px;background:#f1f5f9;font-size:16px;font-weight:700;color:#475569;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;font-size:13px}.ib.off{color:#94a3b8}.ib[data-act=delBuiltin],.ib[data-act=delField]{color:#64748b}.ib[data-armed]{color:#dc2626;background:#fee2e2;font-size:11px;letter-spacing:-.6px;white-space:nowrap}.ib[disabled]{opacity:.5}.sth{cursor:pointer;user-select:none;white-space:nowrap}.sth.on{color:var(--g)}
+.atb{margin:0;padding:0}.atb th:first-child,.atb td:first-child{position:sticky;left:0;z-index:1;background:#fff;padding-left:12px;text-align:left;box-shadow:1px 0 0 var(--line)}.atb th:last-child,.atb td:last-child{padding-right:12px}.atb{font-size:13px}.atb td{padding:7px 5px}.atb th{padding:8px 5px;font-size:11.5px}.atb tr.arcrow td:first-child{background:#fff}.tbl{overflow-x:auto;margin:0 -16px;padding:0 16px}
 table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 th{font-size:12px;color:var(--mute);font-weight:700;text-align:right;padding:8px 8px;border-bottom:1px solid var(--line)}
 td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}
@@ -413,7 +414,7 @@ const AB=()=>{const L=S.abilList;if(Array.isArray(L)&&L.length>=3&&L.length<=8&&
 const pref={get(k,d){try{const v=localStorage.getItem('fl_'+k);return v==null?d:v}catch(_){return d}},set(k,v){try{localStorage.setItem('fl_'+k,v)}catch(_){}}};
 let zeroWin=false,arcOpen=false,showArcStat=false,freshId=null;
 let sortK=pref.get('sort','name'),sortD=pref.get('sdir','n');
-let cols=+pref.get('cols',3)===4?4:3, vmode=['simple','num','hex'].includes(pref.get('view','hex'))?pref.get('view','hex'):'hex';
+let cols=+pref.get('cols',3)===4?4:3, vmode=['simple','num','tbl','hex'].includes(pref.get('view','hex'))?pref.get('view','hex'):'hex';
 const nav={tab:'today',matchId:null,editId:null,openSes:new Set()};
 let C={};      // computed
 let refreshSheet=null, sheetH=null, sheetIn=null, pasteH=null;
@@ -709,12 +710,20 @@ function playersView(){
   const sorted=act.sort(cmp);arc.sort(cmp);
   const mode=S.abil?vmode:'simple';
   return `<div class="sec" style="gap:8px"><h2 style="white-space:nowrap">선수 <span class="muted" style="font-weight:500;font-size:14px">${S.players.length-arc.length}명</span></h2>
-   <div style="display:flex;gap:6px;align-items:center">${S.abil?`<button class="btn sm ghost" data-act="vmode" aria-label="보기 방식 바꾸기">${({simple:'간단',num:'숫자',hex:'육각형'})[mode]}</button>`:''}<button class="btn sm ghost" data-act="cols" aria-label="열 수 바꾸기">${cols}열</button>${S.isAdmin?'<button class="btn sm" data-act="addPlayer">+ 등록</button>':''}</div></div>
+   <div style="display:flex;gap:6px;align-items:center">${S.abil?`<button class="btn sm ghost" data-act="vmode" aria-label="보기 방식 바꾸기">${({simple:'간단',num:'능력치',tbl:'표',hex:'육각형'})[mode]}</button>`:''}${mode==='tbl'?'':`<button class="btn sm ghost" data-act="cols" aria-label="열 수 바꾸기">${cols}열</button>`}${S.isAdmin?'<button class="btn sm" data-act="addPlayer">+ 등록</button>':''}</div></div>
   <div class="sortbar">${SORTS.map(([k,l])=>`<button data-act="sort" data-id="${k}" class="${k===sortK?'on':''}">${l}${k===sortK?(dir>0?' ▲':' ▼'):''}</button>`).join('')}</div>
-  ${sorted.length?`<div class="pgrid c${cols}">${sorted.map(p=>`<button data-act="player" data-id="${p.id}" style="display:block;width:100%;min-width:0;text-align:left">${mode==='simple'?scard(p):pcard(p,mode)}</button>`).join('')}</div>`
+  ${sorted.length?(mode==='tbl'?abilTable(sorted):`<div class="pgrid c${cols}">${sorted.map(p=>`<button data-act="player" data-id="${p.id}" style="display:block;width:100%;min-width:0;text-align:left">${mode==='simple'?scard(p):pcard(p,mode)}</button>`).join('')}</div>`)
   :`<div class="card empty"><div class="ic">${ico('user','#16a34a')}</div><h3>등록된 선수가 없어요</h3><p>${S.isAdmin?'첫 선수를 등록해 보세요.':'관리자가 선수를 등록하면 여기에 나타나요.'}</p>${S.isAdmin?'<button class="btn" data-act="addPlayer">선수 등록</button>':''}</div>`}
   ${arc.length?`<div class="arcbox"><button class="arch" data-act="toggleArc" aria-expanded="${arcOpen}"><span>📦 보관함 <b>${arc.length}명</b></span><span class="chev" style="transform:rotate(${arcOpen?180:0}deg)">${ico('chev','#94a3b8')}</span></button>
-  ${arcOpen?`<div class="pgrid c${cols} arcg">${arc.map(p=>`<button data-act="player" data-id="${p.id}" style="display:block;width:100%;min-width:0;text-align:left">${mode==='simple'?scard(p):pcard(p,mode)}</button>`).join('')}</div>`:''}</div>`:''}`;
+  ${arcOpen?(mode==='tbl'?abilTable(arc,'arcrow'):`<div class="pgrid c${cols} arcg">${arc.map(p=>`<button data-act="player" data-id="${p.id}" style="display:block;width:100%;min-width:0;text-align:left">${mode==='simple'?scard(p):pcard(p,mode)}</button>`).join('')}</div>`):''}</div>`:''}`;
+}
+let tbS={k:null,d:'desc'};
+function abilTable(list,cls){
+  const A=AB(),key=p=>tbS.k==='ovr'?ovr(p):sv(p.s||{},tbS.k);
+  const rows=list.slice();
+  if(tbS.k){const sg=tbS.d==='asc'?1:-1;rows.sort((a,b)=>(key(a)-key(b))*sg||a.name.localeCompare(b.name,'ko'))}
+  const th=(k,l)=>`<th class="sth${tbS.k===k?' on':''}" data-act="tbsort" data-id="${k}" role="button">${esc(l)}${tbS.k===k?(tbS.d==='desc'?' ▼':' ▲'):''}</th>`;
+  return `<div class="card" style="padding:6px 0"><div class="tbl atb"><table><thead><tr><th>선수</th>${A.map(([k,l])=>th(k,l)).join('')}${th('ovr','종합')}</tr></thead><tbody>${rows.map(p=>`<tr${cls?` class="${cls}"`:''}><td><button data-act="player" data-id="${p.id}" style="display:flex;align-items:center;gap:6px;font-weight:700">${av(p,22)}${esc(p.name)}</button></td>${A.map(([k])=>`<td>${fmt(sv(p.s,k))}</td>`).join('')}<td><b>${ovr(p)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 const slotXY=(i,n=6)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [50+Math.cos(a)*39,50+Math.sin(a)*39]};
 function hexSetup(){
@@ -1235,13 +1244,14 @@ const acts={
   pt:(el)=>{const k=el.dataset.id,v=Math.max(0,Math.min(9,S.pts[k]+ +el.dataset.d));if(v===S.pts[k])return;guard(()=>saveCfg({pts:{...S.pts,[k]:v}}))},
   toggleArc:()=>{arcOpen=!arcOpen;render()},
   cols:()=>{cols=cols===3?4:3;pref.set('cols',cols);render()},
-  vmode:()=>{vmode=({simple:'num',num:'hex',hex:'simple'})[vmode]||'hex';pref.set('view',vmode);render()},
+  vmode:()=>{vmode=({simple:'num',num:'tbl',tbl:'hex',hex:'simple'})[vmode]||'hex';pref.set('view',vmode);render()},
   done:()=>{if(nav.editId){if(!animBusy)collapseEditor();return}toast('모든 기록이 저장되어 있어요');acts.back()},
   toggleToday:(el)=>{const b=el.nextElementSibling,o=!b.classList.contains('open');todayOpen=o;b.classList.toggle('open',o);el.setAttribute('aria-expanded',o);el.querySelector('.chev').style.transform=`rotate(${o?180:0}deg)`},
   toggleAbil:()=>guard(()=>saveCfg({abilities:!S.abil})),
   togglePhotos:()=>guard(()=>saveCfg({photos:!S.photos})),
   toggleField:(el)=>guard(()=>saveCfg({fields:{...S.fields,[el.dataset.id]:!S.fields[el.dataset.id]}})),
   addField:()=>fieldSheet(),
+  tbsort:(el)=>{const k=el.dataset.id;if(tbS.k!==k)tbS={k,d:'desc'};else if(tbS.d==='desc')tbS={k,d:'asc'};else tbS={k:null,d:'desc'};render()},
   tsort:(el)=>{const k=el.dataset.id;if(tSort.k!==k)tSort={k,d:'desc'};else if(tSort.d==='desc')tSort={k,d:'asc'};else tSort={k:null,d:'desc'};render()},
   ageMode:(el)=>guard(()=>saveCfg({ageMode:el.dataset.id})),
   toggleCustom:(el)=>guard(()=>saveCfg({custom:S.custom.map(c=>c.id===el.dataset.id?{...c,hidden:!c.hidden}:c)})),
