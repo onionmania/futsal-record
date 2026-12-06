@@ -373,7 +373,7 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
   <div class="logo"><div class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/><path d="M12 7.5V2.8M16 10.4l4.2-1.6M14.5 15.1l2.7 3.7M9.5 15.1l-2.7 3.7M8 10.4L3.8 8.8"/></svg></div>
     <div><span id="teamName">풋살 기록실</span></div></div>
   <div class="live off" id="live"><i></i><span>연결 중</span></div>
-</div><div class="demo" id="demoBar" hidden><span>체험 중 · 샘플 데이터 · 저장 안 돼요</span><span style="display:flex;gap:6px;flex:none"><button data-act="demoExport">내보내기</button><button data-act="demoEnd">끝내기</button></span></div></header>
+</div><div class="demo" id="demoBar" hidden><span id="demoMsg">체험 중 · 샘플 데이터 · 저장 안 돼요</span><span style="display:flex;gap:6px;flex:none"><button data-act="demoReset" id="demoReset" hidden>처음으로</button><button data-act="demoExport">내보내기</button><button data-act="demoEnd">끝내기</button></span></div></header>
 <main class="wrap" id="view"></main>
 <nav class="tabbar"><div class="in" id="tabs"></div></nav>
 <div id="sheet"></div>
@@ -1255,7 +1255,7 @@ const acts={
   signOut:()=>FB.Au.signOut(FB.auth).then(()=>{location.href=location.pathname}),
   copyLink:async()=>{const u=location.origin+location.pathname+'?t='+S.teamId+'&k='+S.linkKey;let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch(_){const t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(_){}t.remove()}toast(ok?'링크를 복사했어요':'복사하지 못했어요')},
   newLink:(el)=>arm(el,['정말 새로 만들까요?','기존 링크가 모두 막혀요!'],async()=>{const k=rand(20);const ok=await guard(()=>FB.F.updateDoc(FB.F.doc(FB.fs,'teams',S.teamId),{linkKey:k}));if(ok)toast('새 링크를 만들었어요. 복사해서 다시 공유해 주세요')}),
-demoExport:()=>exportSheet(),demoEnd:()=>location.reload(),
+demoExport:()=>exportSheet(),demoEnd:()=>location.reload(),demoReset:el=>arm(el,['정말?','진짜!'],()=>{try{localStorage.removeItem(DEMO_KEY)}catch(_){}location.reload()}),
   abilAdd:()=>abilAddSheet(),
   labelsReset:(el)=>arm(el,'한 번 더 누르면 초기화',()=>guard(()=>saveCfg({labels:[],order:[],abilList:[]}))),
   delSes:(el)=>arm(el,['이 날 기록을 모두 삭제할까요?','되돌릴 수 없어요. 한 번 더 누르면 삭제'],()=>guard(async()=>{
@@ -1479,7 +1479,7 @@ function MemDB(){
   const D={},L=[];
   const colOf=n=>D[n]||(D[n]={});
   const clone=v=>JSON.parse(JSON.stringify(v));
-  const emit=n=>L.filter(l=>l.n===n).forEach(l=>l.f());
+  let hook=null;const emit=n=>{L.filter(l=>l.n===n).forEach(l=>l.f());if(hook)hook()};
   const rid=()=>'m'+Math.random().toString(36).slice(2,10);
   const un=l=>()=>{const i=L.indexOf(l);if(i>=0)L.splice(i,1)};
   const docRef=(n,id)=>({id,
@@ -1489,6 +1489,7 @@ function MemDB(){
     onSnapshot(f){const l={n,f:()=>{const v=colOf(n)[id];f({exists:v!==undefined,data:()=>clone(v||{}),metadata:{fromCache:false}})}};L.push(l);setTimeout(l.f,0);return un(l)}});
   return{
     seed(n,id,o){colOf(n)[id]=clone(o)},
+    dump:()=>clone(D),load(o){Object.keys(o).forEach(k=>{D[k]=clone(o[k])})},onChange(f){hook=f},
     doc(path){const [n,id]=path.split('/');return docRef(n,id)},
     collection(n){return{
       doc:id=>docRef(n,id||rid()),
@@ -1573,22 +1574,30 @@ function attach(db){
   unsubs.push(db.doc('meta/team').onSnapshot(s=>{if(s.exists&&s.data().name)S.team=s.data().name;rerender()},()=>{}));
 }
 function exportData(){
-  const cl=o=>{const r={};Object.keys(o).filter(k=>k[0]!=='_'&&k!=='photo').forEach(k=>r[k]=o[k]);return r};
+  const cl=o=>{const r={};Object.keys(o).filter(k=>k[0]!=='_'&&!(k==='photo'&&!/^https?:/.test(o[k]||''))).forEach(k=>r[k]=o[k]);return r};
   const L=a=>a.map(cl).sort((x,y)=>String(x.id).localeCompare(String(y.id)));
   return {team:S.team,settings:{abilities:S.abil,fields:S.fields,posSet:S.posSet,posLists:S.posLists,removed:S.removed,ageMode:S.ageMode,labels:S.labels,order:S.order,abilList:S.abilList,custom:S.custom,pts:S.pts},players:L(S.players),sessions:L(S.sessions),matches:L(S.matches),goals:L(S.goals)};
 }
 function exportSheet(){
   const txt=JSON.stringify(exportData());
-  openSheet(`${head('샘플 데이터 내보내기')}<div class="hint" style="margin:0 0 8px">복사해서 클로드 대화창에 붙여 넣어 주세요. 사진은 빠져요.</div><textarea class="inp" id="exp" readonly style="width:100%;height:150px;font-size:11px;font-family:monospace"></textarea><div class="cta"><button class="btn block" data-s="cp">전체 복사</button></div>`);
+  openSheet(`${head('샘플 데이터 내보내기')}<div class="hint" style="margin:0 0 8px">복사해서 클로드 대화창에 붙여 넣어 주세요. 사진은 링크(주소)만 담겨요.</div><textarea class="inp" id="exp" readonly style="width:100%;height:150px;font-size:11px;font-family:monospace"></textarea><div class="cta"><button class="btn block" data-s="cp">전체 복사</button></div>`);
   $('#exp').value=txt;sheetIn=null;
   sheetH=async a=>{if(a==='close')return closeSheet();if(a==='cp'){const t=$('#exp');let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(_){}if(!ok){t.focus();t.select();try{ok=document.execCommand('copy')}catch(_){}}toast(ok?'복사했어요':'길게 눌러 전체 선택 후 복사해 주세요')}};
 }
+const DEMO_KEY='fr_demo_edit';
 function startDemo(){
+  const edit=/[?&#]edit\b/.test(location.search+location.hash);
   S.demo=true;S.isAdmin=true;S.canWrite=true;S.team='샘플 FC';
   S.players=[];S.sessions=[];S.matches=[];S.goals=[];
   nav.tab='today';nav.matchId=null;nav.editId=null;location.hash='';
   $('#demoBar').hidden=false;document.body.classList.add('isdemo');
-  attach(demoDB());route();
+  const db=demoDB();
+  if(edit){ // 편집 모드: 주소에 ?demo&edit — 고친 내용이 이 기기에 저장돼요(방문자는 해당 없음)
+    try{const sv=JSON.parse(lsGet(DEMO_KEY)||'null');if(sv&&sv.players)db.load(sv)}catch(_){}
+    let tm=null;db.onChange(()=>{clearTimeout(tm);tm=setTimeout(()=>lsSet(DEMO_KEY,JSON.stringify(db.dump())),300)});
+    $('#demoMsg').textContent='샘플 편집 중 · 이 기기에 저장돼요';$('#demoReset').hidden=false;
+  }
+  attach(db);route();
 }
 /* ---------- firebase ---------- */
 const FBCFG={apiKey:'AIzaSyCfb4G6v78G4l2TiRS4Ssq18xJpFdgM3EA',authDomain:'futsal-record-744c8.firebaseapp.com',projectId:'futsal-record-744c8',storageBucket:'futsal-record-744c8.firebasestorage.app',messagingSenderId:'182018464831',appId:'1:182018464831:web:bb863b8631736407652c8a'};
